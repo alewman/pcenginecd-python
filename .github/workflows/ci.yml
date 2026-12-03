@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: CI
 
 # Kept minimal (PyPy only, main and pull requests only, superseded runs cancelled). The base
