@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: MIT -->
 # pcenginecd-python
 
+> **Lineage:** pcengine-python (the base board) → **pcenginecd-python** → pcenginecd-rust →
+> play-pce · fixes start in pcenginecd-python and flow down by merges ·
+> [family charter](https://github.com/alewman/emulator-lineage/blob/main/docs/charter.md)
+
 A readable, pure-Python **PC Engine CD-ROM² / Super CD-ROM²** (1988-1991), built as an **add-on to
 [pcengine-python](https://github.com/alewman/pcengine-python)**: the base board runs the HuC6280, the VCE, the PSG and the
 VDC; this repository adds what the CD set has beyond a PC Engine, through the base board's
@@ -28,10 +32,11 @@ python -m venv .venv-pypy   # PyPy 3.11 is the platform; CPython works for the t
 .venv-pypy/bin/python -m pytest -q
 ```
 
-The base board is pinned by git revision in `pyproject.toml` (github.com/alewman/pcengine-python;
-on `main` now 03ac699, its clean rewrite of 2026-11-19 (3318027) and the crop of a display
-that starts before the row, not yet pushed: install it from a local
-clone as [docs/restart.md](docs/restart.md) says); `docs/start-here.md`
+The base board is pinned by git revision in `pyproject.toml` (github.com/alewman/pcengine-python
+`2a3768f`, that repository's history reset of 03ac699's board: its clean rewrite of 2026-11-19
+plus the crop of a display that starts before the row; on GitHub, so a plain install fetches it;
+[docs/restart.md](docs/restart.md) has the repins). Every rung with its command, count and date
+is in [docs/status.md](docs/status.md); `docs/start-here.md`
 says which sockets are used and what the base board does not do for an add-on. The System Card is
 **bring-your-own**, read in place by path, and discs are read in place (bin/cue) or expanded by
 `chdman extractcd` into a scratch directory: nothing of either is ever committed.
