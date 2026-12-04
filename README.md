@@ -33,8 +33,10 @@ python -m venv .venv-pypy   # PyPy 3.11 is the platform; CPython works for the t
 ```
 
 The base board is pinned by git revision in `pyproject.toml` (github.com/alewman/pcengine-python
-`2a3768f`, that repository's history reset of 03ac699's board: its clean rewrite of 2026-11-19
-plus the crop of a display that starts before the row; on GitHub, so a plain install fetches it;
+`4fd534c`: 03ac699's board, the clean rewrite of 2026-11-19 plus the crop of a display that
+starts before the row, with socket 5's `PortDevice.next_due()` (2026-12-04), which the CD unit
+answers from its soonest event; until that commit is pushed, install the base board from a local
+clone;
 [docs/restart.md](docs/restart.md) has the repins). Every rung with its command, count and date
 is in [docs/status.md](docs/status.md); `docs/start-here.md`
 says which sockets are used and what the base board does not do for an add-on. The System Card is

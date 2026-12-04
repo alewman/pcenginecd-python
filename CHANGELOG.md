@@ -5,6 +5,13 @@ Releases are git tags. Not on PyPI (the base board is pinned by git commit).
 
 ## Unreleased
 
+- 2026-12-04: base board pcengine-python **4fd534c** (socket 5's `PortDevice.next_due()`; not
+  yet on GitHub). `CdUnit.next_due()` answers the unit's soonest event (`_next_event`: drive,
+  CD-DA player, ADPCM, CD-to-ADPCM DMA), `NEVER` when none is scheduled, and the board leaves the
+  unit alone until then. Bus-, interrupt-, picture- and audio-identical to a run caught up every
+  cycle: `tests/test_next_due.py` (a scripted drive/ADPCM/CD-DA session; the System Card boot,
+  slow) and `scripts/next_due_check.py` on two disc openings (docs/status.md).
+
 - 2026-11-20: the pins are on GitHub (pcengine-python 03ac699, huc6280-python 6ce348e,
   6502-python 2146eba); `pip install -e ".[dev]"` resolves them from there again. Checked in a
   fresh PyPy venv: 104 quick tests pass, ruff clean.

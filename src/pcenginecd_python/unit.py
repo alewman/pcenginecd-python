@@ -2,8 +2,9 @@
 """The CD unit: the expansion-port device that owns `$1800-$18FF`, CD RAM and the backup RAM.
 
 It plugs into the base board's socket 2 (`PortDevice`): `claims()` lists the pages, every access
-carries its master-clock time, `catch_up(mclk)` runs the drive up to it (the board calls it at every
-advance, base issue 0002; a register access also brings the drive's clock to its own time),
+carries its master-clock time, `catch_up(mclk)` runs the drive up to it (the board calls it at the
+advances `next_due`, the unit's soonest event, asks for, and before every access; base issue 0002
+and socket 5; a register access also brings the drive's clock to its own time),
 `present` pulls the I/O port's bit 7 low, and IRQ2 is the board's wired-OR line with this unit's
 own bit, "cd".
 
@@ -35,7 +36,7 @@ and end flags (adpcm.py), the subchannel bit is U9.
 
 from __future__ import annotations
 
-from pcengine_python.sockets import BoardPins, IrqLine, ResetKind
+from pcengine_python.sockets import NEVER, BoardPins, IrqLine, ResetKind
 
 from pcenginecd_python.adpcm import Adpcm, AdpcmSource
 from pcenginecd_python.arcade import REGISTER_PAGE as ARCADE_REGISTER_PAGE
@@ -155,12 +156,26 @@ class CdUnit:
             self._update_irq()
 
     def catch_up(self, mclk: int) -> None:
-        """The board's call, at every advance: do whatever falls due. While nothing is due the
-        drive's clock is left where it is (a cheap early-out); `_run_now` brings it to the
-        present before a register access."""
+        """The board's call, at the advances `next_due` asks for (or every advance): do whatever
+        falls due. While nothing is due the drive's clock is left where it is (a cheap
+        early-out); `_run_now` brings it to the present before a register access."""
         if self._next_event is None or mclk >= self._next_event:
             self._run(mclk)
         self.mclk = mclk
+
+    def next_due(self) -> int:
+        """Socket 5: the soonest of the unit's own events, the one `catch_up` waits for: the
+        drive's (SCSI phase steps, the auto-ACK's fall, the next sector, the CD-DA player's seek
+        and end), the ADPCM unit's (RAM read and write, the next sample, which sets the half and
+        end flags) and the CD-to-ADPCM DMA's next byte. Every IRQ2 change the unit makes
+        without a register access is one of these. The fader has no event: its gain is computed
+        at each sample's time.
+
+        With none scheduled, `catch_up` would only move the drive's clocks forward (`_run` with
+        nothing due), which `_run_now` does before every register access and the CD-DA player's
+        own `take_samples` before every sample, so nothing is due before the CPU next touches
+        the unit (`NEVER`). `_next_event` is refreshed after everything that schedules."""
+        return NEVER if self._next_event is None else self._next_event
 
     def _run_now(self, mclk: int) -> None:
         """Bring the drive, the ADPCM unit and the DMA to `mclk` even when no event is due, so a
