@@ -6,8 +6,8 @@ unit's answer honoured or (`--every-cycle`) replaced by None, as before the sock
     nice -n 10 .venv-pypy/bin/python scripts/next_due_check.py DISC.cue --frames 1500 \
         --press-run-at 450 --out RUN.txt [--every-cycle] [--arcade] [--system-card PATH]
 
-DISC is a `.cue`, a `.chd` (expanded once into `--scratch DIR`; remove it afterwards with
-`scripts/scratch.py remove DIR`) or `none` (the System Card alone). The System Card is the
+DISC is a `.cue`, a `.chd` (read in place through chd-python) or `none` (the System Card
+alone). The System Card is the
 player's own image (`--system-card`, else `$PCE_SYSTEM_CARD`). Each line: frame, board clock, the
 CRC-32 of every bus cycle of the frame (address, value, direction, master clock), of every change
 of the interrupt lines (with its clock), of the finished picture's 9-bit rows and of the mixed
@@ -82,7 +82,6 @@ def main() -> int:
     ap.add_argument("--press-run-at", type=int, default=0)
     ap.add_argument("--every-cycle", action="store_true")
     ap.add_argument("--arcade", action="store_true")
-    ap.add_argument("--scratch", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
 
@@ -93,9 +92,7 @@ def main() -> int:
     if a.disc == "none":
         disc = None
     elif a.disc.lower().endswith(".chd"):
-        if a.scratch is None:
-            ap.error(".chd needs --scratch")
-        disc = Disc.from_chd(a.disc, a.scratch)
+        disc = Disc.from_chd(a.disc)
     else:
         disc = Disc.from_cue(a.disc)
     pad = pads.Pad2()

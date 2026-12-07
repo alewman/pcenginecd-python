@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The disc: a track table and sectors, from a bin/cue pair, a CHD (through `chdman`), or memory.
+"""The disc: a track table and sectors, from a bin/cue pair, a CHD (through chd-python), or memory.
 
 Addresses. A sector's **LBA** is its index in the disc image: LBA 0 is the first stored sector,
 which is absolute time 00:02:00 (the two-second lead-in gap is not stored). So `msf = lba + 150`
@@ -9,15 +9,16 @@ tier: MAME `nec/pce_cd.cpp` (BSD-3) adds 150; OBSERVED, closed box: Geargrafx an
 LBA 40 with 00:02:40]. A raw sector is 2352 bytes; a Mode 1 data
 sector keeps its 2048 payload bytes at +16 (12 sync, 4 header).
 
-Nothing is committed: images are read in place, a CHD is expanded by `chdman extractcd` into a
-scratch directory the caller names and deletes (`scripts/scratch.py`).
+Nothing is committed: images are read in place. A CHD is read in place too, through chd-python
+(`Disc.from_chd`): its cue sheet of one file per track goes through `from_cue`'s parser and each
+track's bytes are the BIN's the CHD was made from, decompressed by hunk as they are read (until
+2026-12-07 a CHD was expanded by `chdman extractcd` into a scratch directory: the same bytes).
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -72,6 +73,7 @@ class _Segment:
     file_sector: int = 0  # first stored sector inside the file
     data: bytes | None = None  # a whole segment in memory (raw sectors), or None
     virtual: bool = False  # PREGAP/silence the image does not store
+    source: object = None  # a CHD's track file (chd-python's TrackFile), or None
     _handle: object = field(default=None, repr=False)
 
 
@@ -100,13 +102,21 @@ class Disc:
         FILEs are laid end to end, as one disc. Cue times are positions in their file (chdman
         writes them so, with the pregap stored). `PREGAP` (an unstored gap) is not supported."""
         cue_path = Path(cue_path)
+        text = cue_path.read_text(encoding="utf-8", errors="replace")
+        return cls._from_sheet(text, cue_path, lambda name: cue_path.parent / name)
+
+    @classmethod
+    def _from_sheet(cls, text: str, cue_path: Path, locate, sources=None) -> Disc:
+        """A cue sheet's text: `locate(name)` is a FILE's path; `sources`, when given, maps a
+        FILE's name to an object with `size` and `read_at(offset, count)` holding its bytes."""
         files: list[tuple[Path, int]] = []  # (path, sectors)
         entries: list[dict] = []
-        for raw in cue_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        for raw in text.splitlines():
             line = raw.strip()
             if m := re.match(r'FILE\s+"?(.*?)"?\s+\w+$', line, re.I):
-                path = cue_path.parent / m.group(1)
-                files.append((path, path.stat().st_size // RAW_SECTOR))
+                path = locate(m.group(1))
+                size = sources[m.group(1)].size if sources else path.stat().st_size
+                files.append((path, size // RAW_SECTOR))
             elif m := re.match(r"TRACK\s+(\d+)\s+(\S+)", line, re.I):
                 if not files:
                     raise ValueError(f"{cue_path}: TRACK before any FILE")
@@ -129,7 +139,8 @@ class Disc:
         segments = []
         for path, count in files:
             bases.append(lba)
-            segments.append(_Segment(lba, count, path=path))
+            source = sources[path.name] if sources else None
+            segments.append(_Segment(lba, count, path=path, source=source))
             lba += count
         tracks = []
         for i, e in enumerate(entries):
@@ -146,27 +157,14 @@ class Disc:
         return cls(tracks, segments)
 
     @classmethod
-    def from_chd(cls, chd_path: str | Path, scratch: str | Path) -> Disc:
-        """Expand a CHD with `chdman extractcd` into `scratch` (an empty directory the caller
-        owns and removes) and open the result. Run once per disc, niced by the caller."""
-        scratch = Path(scratch)
-        scratch.mkdir(parents=True, exist_ok=True)
-        cue = scratch / "disc.cue"
-        subprocess.run(
-            [
-                "chdman",
-                "extractcd",
-                "-i",
-                str(chd_path),
-                "-o",
-                str(cue),
-                "-ob",
-                str(scratch / "disc.bin"),
-            ],
-            check=True,
-            capture_output=True,
-        )
-        return cls.from_cue(cue)
+    def from_chd(cls, chd_path: str | Path) -> Disc:
+        """A CHD read in place through chd-python (module notes): the disc its cue sheet and
+        BINs are, the same tracks and sectors."""
+        from chd_python import CdImage
+
+        image = CdImage.open(chd_path)
+        sources = {track.file_name: image.track_file(track.file_name) for track in image.tracks}
+        return cls._from_sheet(image.cue_sheet(), Path(chd_path), Path, sources)
 
     @classmethod
     def from_memory(cls, tracks: list[tuple[str, bytes]]) -> Disc:
@@ -206,6 +204,9 @@ class Disc:
         index = lba - seg.lba
         if seg.data is not None:
             return seg.data[index * RAW_SECTOR : (index + 1) * RAW_SECTOR]
+        if seg.source is not None:
+            offset = (seg.file_sector + index) * RAW_SECTOR
+            return seg.source.read_at(offset, RAW_SECTOR).ljust(RAW_SECTOR, b"\0")  # type: ignore[attr-defined]
         if seg._handle is None:
             seg._handle = open(seg.path, "rb")  # noqa: SIM115 (closed by Disc.close)
         seg._handle.seek((seg.file_sector + index) * RAW_SECTOR)  # type: ignore[attr-defined]

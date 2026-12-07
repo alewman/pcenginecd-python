@@ -39,6 +39,10 @@ Homepage = "https://github.com/alewman/pcenginecd-python"
 Repository = "https://github.com/alewman/pcenginecd-python"
 
 [project.optional-dependencies]
+# CHD disc images, read in place (disc.Disc.from_chd; imported only when a .chd is opened):
+# chd-python, the family's CHD core, no remote yet; installed from the local checkout at
+# 152756d (pip install ../chd-python) until it has one.
+chd = ["chd-python"]
 dev = [
     "pytest>=8",
     # Pinned: `ruff format --check` must see the formatter the tree was formatted with.

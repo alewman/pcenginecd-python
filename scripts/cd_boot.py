@@ -5,9 +5,7 @@
     nice -n 10 .venv-pypy/bin/python scripts/cd_boot.py DISC.cue --frames 900 \
         --png-at 300,600,900 --out RUNDIR [--system-card PATH] [--trace-regs N]
 
-DISC is a `.cue` (a bin/cue pair, for instance extracted from a CHD with `chdman extractcd` into
-the scratchpad: `scripts/scratch.py extract GAME.chd DIR`) or a `.chd` (extracted once into
-`--scratch DIR`, which the caller deletes with `scripts/scratch.py remove DIR`). The System Card is
+DISC is a `.cue` (a bin/cue pair) or a `.chd` (read in place through chd-python). The System Card is
 bring-your-own, read in place (default: `$PCE_SYSTEM_CARD`). One run, niced: this board is
 slow by design (a reference board, not a fast one), and the machine is shared.
 
@@ -48,7 +46,6 @@ def main() -> int:
     ap.add_argument("--frames", type=int, default=600)
     ap.add_argument("--png-at", default="", help="comma list of frame numbers")
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--scratch", type=Path, help="where a .chd is expanded (caller deletes it)")
     ap.add_argument("--arcade", action="store_true", help="fit the Arcade Card (arcade.py)")
     ap.add_argument("--trace-regs", type=int, default=0)
     ap.add_argument(
@@ -75,12 +72,7 @@ def main() -> int:
     from pcenginecd_python import Disc, PcEngineCd
 
     a.out.mkdir(parents=True, exist_ok=True)
-    if a.disc.suffix.lower() == ".chd":
-        if a.scratch is None:
-            ap.error(".chd needs --scratch")
-        disc = Disc.from_chd(a.disc, a.scratch)
-    else:
-        disc = Disc.from_cue(a.disc)
+    disc = Disc.from_chd(a.disc) if a.disc.suffix.lower() == ".chd" else Disc.from_cue(a.disc)
     pad = pads.Pad2()
     cd = PcEngineCd(a.system_card, disc, pad=pad, arcade_card=a.arcade)
     unit, board = cd.unit, cd.board
