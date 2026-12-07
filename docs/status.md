@@ -17,6 +17,7 @@ Geargrafx is an emulator run as a closed box (tier 5), and nothing here ran on a
 
 | Rung | Command | Count | Commit, date |
 | --- | --- | --- | --- |
+| A CHD read in place (chd-python `152756d`) in place of chdman's extraction | `tests/test_disc.py` (a chdman-made CHD against its cue, every LBA); `Disc.from_cue` of the Redump cue/BINs against `Disc.from_chd` of their CHD (chdman 0.285, default codecs); `scripts/next_due_check.py` 900 frames, RUN at 449, the cue and the CHD, then `cmp` | 107 passed, 3 deselected (PyPy 3.11, the base board from the local pcengine-python 4fd534c); Insanity (USA) (Unl) 94,581 sectors and Ryuuko no Ken (Japan) (FACT) 206,644: **0 differ**, the tracks and state identity equal; next_due_check on Insanity: **identical** (900 lines). pcenginecd-rust branch `chd` reads the CHDs itself: its disc cases against this board's traces (its docs/status.md) | `14f0af8`, 2026-12-07 |
 | Quick suite, today | `pytest -q` | 106 passed, 3 deselected (slow); CPython 3.14.4, the repository's `.venv` with the base board from pcengine-python `4fd534c`'s tree on `PYTHONPATH` (core installed at `6ce348e`) | `a5ebf53` (socket 5's `next_due`), 2026-12-04 |
 | Quick suite, PyPy and CPython | `pytest -q` | 104 passed | on base `03ac699`, 2026-11-19 |
 | Slow: the System Card boot and a save state taken while the BIOS reads (`$PCE_SYSTEM_CARD`) | `pytest -q -m slow` | 2 passed | on base `03ac699`, 2026-11-19 |

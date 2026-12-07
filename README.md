@@ -11,8 +11,8 @@ VDC; this repository adds what the CD set has beyond a PC Engine, through the ba
 documented sockets and nothing copied: the **System Card** (a HuCard holding the BIOS, with the
 Super System Card's 192 KiB of RAM and id registers), the **CD unit** (64 KiB CD RAM, 2 KiB backup
 RAM, the `$1800-$180F` interface), the drive's **SCSI-class controller** (bus phases, REQ/ACK
-handshake, the System Card's command set), the **track table** from bin/cue (or a CHD through
-`chdman`) and **CD-DA** playback to the board's audio list.
+handshake, the System Card's command set), the **track table** from bin/cue (or a CHD, read in
+place through chd-python) and **CD-DA** playback to the board's audio list.
 
 **Status (2026-11-12, release 0.1.0): built (milestones 7 to 9 of the PC Engine family).** The
 Super System Card boots; the discs tried boot, compared with the detectors as the m7 and m8 records say; the
@@ -40,8 +40,8 @@ clone;
 [docs/restart.md](docs/restart.md) has the repins). Every rung with its command, count and date
 is in [docs/status.md](docs/status.md); `docs/start-here.md`
 says which sockets are used and what the base board does not do for an add-on. The System Card is
-**bring-your-own**, read in place by path, and discs are read in place (bin/cue) or expanded by
-`chdman extractcd` into a scratch directory: nothing of either is ever committed.
+**bring-your-own**, read in place by path, and discs are read in place (bin/cue, or a CHD
+through chd-python, the optional extra `chd`): nothing of either is ever committed.
 
 ```python
 from pcenginecd_python import Disc, PcEngineCd
