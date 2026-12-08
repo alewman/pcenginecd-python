@@ -27,11 +27,15 @@ authors = [{ name = "alewman" }]
 # issue 0003: the board mixes audio_sources, Board.take_audio) plus the repin of huc6280-python to
 # v0.2.0 (f31b630). Repin deliberately and rerun the tests and the boot runs (docs/m7-record.md).
 dependencies = [
+    # 2ce9079 (2026-12-07): the HuC6270 moved to its own core, huc6270-python (bd8ac38), which the
+    # base board pins (until that repository is on GitHub, install it from a sibling clone first:
+    # pip install git+file://$PWD/../huc6270-python@bd8ac38). Behaviour unchanged (pcengine-python
+    # docs/status.md); old save states still load.
     # 4fd534c (2026-12-04): socket 5's PortDevice.next_due(), which CdUnit answers; over 2a3768f
     # by the SPDX lines, tool and test moves (src/: sockets.py and board.py only).
     # 2a3768f: pcengine-python's history reset 647de63 (2026-11-21, 03ac699's board, SPDX lines
     # since) plus its repin of huc6280-python to 03d1247 (5cff9e8 with 6502-python repinned).
-    "pcengine-python @ git+https://github.com/alewman/pcengine-python@4fd534c44da13acea08e688fd1a6b2049d2ccfcf",
+    "pcengine-python @ git+https://github.com/alewman/pcengine-python@2ce907946db75b053a37480b434375946bb11a8a",
 ]
 
 [project.urls]
