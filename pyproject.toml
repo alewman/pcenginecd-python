@@ -35,7 +35,7 @@ dependencies = [
     # by the SPDX lines, tool and test moves (src/: sockets.py and board.py only).
     # 2a3768f: pcengine-python's history reset 647de63 (2026-11-21, 03ac699's board, SPDX lines
     # since) plus its repin of huc6280-python to 03d1247 (5cff9e8 with 6502-python repinned).
-    "pcengine-python @ git+https://github.com/alewman/pcengine-python@2ce907946db75b053a37480b434375946bb11a8a",
+    "pcengine-python @ git+https://github.com/alewman/pcengine-python@b1e02a00e0682e8a4b9fa3b0ca5f8575ad7641d4",
 ]
 
 [project.urls]
